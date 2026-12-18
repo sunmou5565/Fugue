@@ -9,6 +9,8 @@ files:
 extraResources:
   - from: resources/licenses
     to: licenses
+  - from: LICENSE
+    to: LICENSE
   - from: resources/icon.png
     to: icon.png
 asar: true

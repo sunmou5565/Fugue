@@ -16,7 +16,7 @@
 
 - **流程画布**：拖拽六类节点（输入、LLM、知识库、记忆、调试输出、输出）、连接数据流、调整连线布局点；支持撤销 / 重做与快捷键。**首次启动 / 无保存流程时显示空白画布，不预置默认节点。**
 - **LLM 节点**：可继承全局模型配置，也可单独设置接口地址、API Key、模型、上下文窗口与推理档位。系统提示词支持独立编辑窗口与 Markdown 预览。
-- **知识库**：从本地 `knowledge/<kbId>/` 选择 Markdown 知识库，整库内容注入上下文；支持多个知识库同时连接。**知识库只保存在本机，不进入 Git，也不打包进可执行文件。** 开发模式读取项目根目录 `knowledge/`；打包版读取 `FugueData` 同级的 `knowledge/`（例如 `release/knowledge/`；也可用 `FUGUE_KNOWLEDGE_DIR` 指定）。
+- **知识库**：从本地 `knowledge/<kbId>/` 选择 Markdown 知识库，整库内容注入上下文；支持多个知识库同时连接。主窗口最右侧提供可折叠的知识库管理栏：新建 / 删除知识库，展开树状目录，新建 / 重命名 / 删除文件夹和 Markdown 文件（创建仅支持 Markdown，自动补全 `.md`）；点击 Markdown 在独立的模态编辑窗口中编辑、预览、顶部图标保存（支持 Ctrl+S），未保存关闭时先确认。**知识库只保存在本机，不进入 Git，也不打包进可执行文件。** 开发模式读取项目根目录 `knowledge/`；打包版读取 `FugueData` 同级的 `knowledge/`（例如 `release/knowledge/`；也可用 `FUGUE_KNOWLEDGE_DIR` 指定）。
 - **记忆**：记忆节点随流程读写问答记录，并提供独立的记忆管理窗口（搜索、查看、新建、编辑、删除）。
 - **调试**：调试输出节点可透传 Prompt / 知识库 / 记忆内容；控制台可停靠或独立弹出，按类型记录本次会话的调试日志。
 - **对话**：左侧对话区与节点图协同工作，支持自动滚动的消息列表、自适应输入框、全屏聊天与清空会话。
@@ -80,7 +80,7 @@ bunx prettier --check .
 bun run astryx -- doctor --built .
 ```
 
-当前有 **40 项 Vitest 单元测试**与 2 条 Electron E2E 流程，覆盖图校验、流程执行、记忆与调试、窗口行为、导入导出、安全、图标路径，以及缺少知识库目录时的空白启动。
+当前有 **44 项 Vitest 单元测试**与 3 条 Electron E2E 流程，覆盖知识库目录与 Markdown 读写安全、图校验、流程执行、记忆与调试、窗口行为、导入导出、图标路径，以及缺少知识库目录时的空白启动。
 
 ## 文档
 
@@ -90,4 +90,6 @@ bun run astryx -- doctor --built .
 - [决策记录](docs/decisions.md)
 - [画布 ADR](docs/adr/0001-xyflow-react-flow.md)
 
-内部项目，未授权公开分发。
+## 许可
+
+本项目采用 [Apache License 2.0](LICENSE) 开源。第三方字体等依赖保留各自的许可，详见 [resources/licenses](resources/licenses/)。

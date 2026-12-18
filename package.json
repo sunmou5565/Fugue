@@ -5,7 +5,7 @@
   "description": "Fugue — 节点化的大语言模型流程管理桌面应用",
   "author": "Fugue",
   "main": "./out/main/index.js",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

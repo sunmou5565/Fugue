@@ -108,6 +108,9 @@ async function startMockApi(): Promise<MockApi> {
       response.end('{}');
     });
   });
+  // The long E2E pauses longer than Node's 5s keep-alive default between model calls.
+  server.keepAliveTimeout = 120_000;
+  server.headersTimeout = 125_000;
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('mock server did not bind a port');

@@ -237,6 +237,74 @@ export interface KnowledgeBaseInfo {
   approxTokens: number;
 }
 
+export type KnowledgeEntryKind = 'folder' | 'file';
+
+export interface KnowledgeTreeEntry {
+  name: string;
+  path: string;
+  kind: KnowledgeEntryKind;
+  children?: KnowledgeTreeEntry[];
+}
+
+export type KnowledgeTreeResult =
+  { ok: true; entries: KnowledgeTreeEntry[] } | { ok: false; error: string };
+
+export type KnowledgeMutationResult = { ok: true; path?: string } | { ok: false; error: string };
+
+export const knowledgeKbInputSchema = z.object({
+  kbId: z.string().min(1).max(160),
+});
+export type KnowledgeKbInput = z.infer<typeof knowledgeKbInputSchema>;
+
+export const knowledgeCreateBaseInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+export type KnowledgeCreateBaseInput = z.infer<typeof knowledgeCreateBaseInputSchema>;
+
+export const knowledgeCreateFolderInputSchema = z.object({
+  kbId: z.string().min(1).max(160),
+  parentPath: z.string().max(2000),
+  name: z.string().trim().min(1).max(160),
+});
+export type KnowledgeCreateFolderInput = z.infer<typeof knowledgeCreateFolderInputSchema>;
+
+export const knowledgeCreateMarkdownInputSchema = knowledgeCreateFolderInputSchema;
+export type KnowledgeCreateMarkdownInput = z.infer<typeof knowledgeCreateMarkdownInputSchema>;
+
+export const knowledgeRenameEntryInputSchema = z.object({
+  kbId: z.string().min(1).max(160),
+  path: z.string().min(1).max(2000),
+  kind: z.enum(['folder', 'file']),
+  name: z.string().trim().min(1).max(160),
+});
+export type KnowledgeRenameEntryInput = z.infer<typeof knowledgeRenameEntryInputSchema>;
+
+export const knowledgeDeleteEntryInputSchema = z.object({
+  kbId: z.string().min(1).max(160),
+  path: z.string().min(1).max(2000),
+  kind: z.enum(['folder', 'file']),
+});
+export type KnowledgeDeleteEntryInput = z.infer<typeof knowledgeDeleteEntryInputSchema>;
+
+export const knowledgeEditorOpenInputSchema = z.object({
+  kbId: z.string().min(1).max(160),
+  path: z.string().min(1).max(2000),
+});
+export type KnowledgeEditorOpenInput = z.infer<typeof knowledgeEditorOpenInputSchema>;
+
+export const knowledgeEditorSaveInputSchema = z.object({
+  content: z.string().max(1_000_000),
+});
+export type KnowledgeEditorSaveInput = z.infer<typeof knowledgeEditorSaveInputSchema>;
+
+export const knowledgeEditorBootstrapSchema = z.object({
+  kbId: z.string(),
+  kbName: z.string(),
+  path: z.string(),
+  content: z.string(),
+});
+export type KnowledgeEditorBootstrap = z.infer<typeof knowledgeEditorBootstrapSchema>;
+
 export type FetchModelsResult =
   | { ok: true; models: LlmModelConfig[]; endpoint: string; messages: string[] }
   | { ok: false; error: string };

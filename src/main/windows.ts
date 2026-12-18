@@ -75,7 +75,13 @@ function attachWebContentsSecurity(window: BrowserWindow): void {
 
 function loadRenderer(
   window: BrowserWindow,
-  windowKind?: 'settings' | 'node-settings' | 'prompt-editor' | 'memory-manager' | 'debug-console',
+  windowKind?:
+    | 'settings'
+    | 'node-settings'
+    | 'prompt-editor'
+    | 'knowledge-editor'
+    | 'memory-manager'
+    | 'debug-console',
 ): void {
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
   if (devUrl) {
@@ -229,6 +235,27 @@ export function createPromptEditorWindow(parent: BrowserWindow): BrowserWindow {
   attachWebContentsSecurity(window);
   window.once('ready-to-show', () => window.show());
   loadRenderer(window, 'prompt-editor');
+  return window;
+}
+
+export function createKnowledgeEditorWindow(parent: BrowserWindow): BrowserWindow {
+  const window = new BrowserWindow({
+    width: 1040,
+    height: 760,
+    minWidth: 820,
+    minHeight: 560,
+    parent,
+    modal: true,
+    show: false,
+    title: 'Markdown 编辑',
+    backgroundColor: '#0f1115',
+    icon: appIconPath(),
+    autoHideMenuBar: true,
+    webPreferences: windowWebPreferences(),
+  });
+  attachWebContentsSecurity(window);
+  window.once('ready-to-show', () => window.show());
+  loadRenderer(window, 'knowledge-editor');
   return window;
 }
 

@@ -9,7 +9,7 @@ playwright-report/
 .cache/
 
 # Private local knowledge base (never upload)
-knowledge/
+/knowledge/
 
 # Local app configuration, user data and exports
 FugueData/

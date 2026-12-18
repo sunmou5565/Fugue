@@ -10,7 +10,7 @@
 
 ### 1.1 已确认
 
-- Electron 桌面应用；Windows 单机、内部使用；后续尽量产出单文件 `.exe`。
+- Electron 桌面应用；Windows 单机；以 Apache License 2.0 开源（D-065），产出单文件便携版 `.exe`。
 - 前端 React；UI 使用 Astryx；只以 Astryx 作为通用组件库。
 - 全 TypeScript；严格工程化。
 - 存储使用 SQLite 3。
@@ -56,7 +56,7 @@
 - **未安装 / 未接入**：`@astryxdesign/richtext` 与 Lexical、`better-sqlite3`（MVP 没有富文本编辑或数据库需求，D-018）；RTL 测试工具虽安装但当前自动化测试只用了 Vitest 纯函数与 Playwright E2E。
 - **脚本**：`dev`、`build`、`preview`、`typecheck`、`lint`、`test`、`test:e2e`、`theme:build`、`astryx`、`package`、`package:portable`。`typecheck` 对 `tsconfig.node.json` 与 `tsconfig.web.json` 分别执行 `tsc --noEmit --composite false`；`lint` 对全仓库运行 ESLint。
 - **主题 / 字体**：`theme-src/fugueTheme.ts` 继承 neutral，仅覆盖 typography；`theme:build` 生成 `src/renderer/src/theme/`；当前自托管 TTF 400/500/700（D-020），WOFF2 待办。
-- **已验证**：`typecheck`、`lint`、Vitest 40 项（9 文件）、Playwright Electron E2E（2 项：设置单页（默认连接 + 模型与推理同页、无分类导航）→ 获取模型 → 推理档位 → LLM 节点齿轮设置按钮直接打开模态节点设置子窗体 → 点击节点内折叠「系统提示词」展开（含 Home → 输入 X 的 selectionStart 断言）并编辑 → 知识库连线 → 对话请求断言 → 断开连线 → 分类添加节点 → 原生菜单入口断言 → 撤销 / 重做（连线、添加、拖动、带边删除）→ 选中节点边框 / 阴影断言 → 数据类型配色断言 → 系统提示词 Edit 按钮 / 模态编辑器 / 全窗几何、无重复标题与 TextArea resize 断言 / Markdown 预览 / 保存与撤销断言）、`build`、`bun run package`（win-unpacked）、Astryx doctor（0 fail，2 个 warn：源文件 Astryx 纯度建议、PATH 上同名 `astryx` 命令）。
+- **已验证**：D-062 ~ D-065 运行 `typecheck`、`lint`、Vitest 44 项（10 文件）、Playwright Electron E2E 3 项（主功能全流程、无知识库目录空白启动、知识库管理栏与编辑器全流程）、`build`、Astryx doctor（0 fail，2 个 warn：源文件 Astryx 纯度建议、PATH 上同名 `astryx` 命令）；按用户明确指示完成 `bun run package`（`release/win-unpacked/Fugue.exe`）与 `bun run package:portable`（`release/Fugue.exe`），并以隔离数据烟测目录版（右侧栏 / 编辑器 / Ctrl+S）与便携版窗口启动；审计确认打包资源含 `LICENSE`（Apache-2.0）与字体 OFL、不含 `knowledge` / `FugueData` / 用户数据。
 
 ## 2. 架构与目录
 
@@ -131,7 +131,7 @@ Fugue/
 - 状态就近：先用局部 state；确需跨组件共享再提升或用 context；全局状态库在确有跨 feature 需求时再选型，不预置重型框架。
 - IPC 只暴露业务用例，不暴露“执行任意 SQL / 任意 channel / 任意文件路径”。
 - 路由、表单方案等随需求引入并写 ADR；MVP 不预置未确认功能的基础设施。
-- 知识库源文件由主进程通过 `knowledge/` 根路径读取 / 监听 / 编译；渲染层不直接访问 fs；索引 / 上下文包缓存写 `userData/kb-cache/`，可删除重建，不写回 `knowledge/`。
+- 知识库源文件仅由主进程经受控服务读写（D-062 起界面可在 `knowledge/` 根内创建 / 编辑 / 删除 Markdown 与文件夹）；渲染层不直接访问 fs；索引 / 上下文包缓存写 `userData/kb-cache/`，可删除重建，不写回 `knowledge/`。
 
 ### 2.4 已落地目录（MVP，2026-12-18）
 
@@ -317,7 +317,9 @@ export type FlowGetInput = z.infer<typeof flowGetInput>;
 - `tests/userDataDirectory.test.ts`（4）：打包版 userData 指向 exe 同级 `FugueData`；portable 优先使用 `PORTABLE_EXECUTABLE_DIR`；显式 `FUGUE_USER_DATA_DIR` / 旧 `AIFLOW_USER_DATA_DIR` 覆盖优先；未打包开发启动保持默认。
 - `tests/appIcon.test.ts`（2）：打包窗口图标取 `process.resourcesPath/icon.png`；开发模式取 `appPath/resources/icon.png`。
 - `tests/knowledgeRoot.test.ts`（4）：知识库路径：显式 env 优先、打包版 `dirname(userDataDir)/knowledge`（与 `FugueData` 同级）、开发版 `appPath/knowledge` 回退 `cwd/knowledge`、缺失时返回默认路径。
+- `tests/knowledgeStore.test.ts`（4）：知识库 / 嵌套文件夹 / 仅 Markdown 创建与文件名自动补 `.md`、目录树过滤非 Markdown 与隐藏项、重命名 / 递归删除 / 知识库删除、重复与缺失目标不覆盖、越界 / 绝对 / 隐藏 / 非法名称 / 符号链接逃逸拒绝、原子写入不残留临时文件。
 - `tests/e2e/app.spec.ts`（1，Playwright）：启动构建后的 Electron 应用，通过本地 HTTP mock（不访问真实模型 API）完成 设置子窗体（验证 `isModal()===false` 且有父窗体，默认连接与模型推理同时存在于单页、无设置分类导航）→ 通过「文件 → 设置…」菜单打开设置子窗体 → 连接分栏填地址 / Key → 获取模型 → 切到「模型与推理」分栏启用推理档位并保存 → LLM 节点右上角齿轮按钮直接打开模态节点设置（`isModal()===true`；断言无「完整设置」菜单）→ 选择 high → 点击 LLM 节点内折叠的「系统提示词」展开 TextArea（断言初始隐藏；Home 后输入 X，`selectionStart` 为 1）并编辑 → 拖线知识库 → 发送对话；再验证默认连线无按钮、悬停连线后出现「断开连接」并可删除、一级分类 / 二级节点菜单的「添加节点」（悬停 / 点击分类后显示对应节点）；断言请求头（Bearer Key）、model、stream=false、`reasoning_effort=high`、system 含节点内提示词与知识库标记、持久化 JSON、`secrets.json` 无明文 Key、原生应用菜单包含导入 / 导出而画布顶部无导入 / 导出按钮、已删除的说明文案不再出现；并验证撤销 / 重做按钮与快捷键（Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y）、拖动撤销、删除带边节点后撤销恢复节点与边、选中节点卡片边框 / 阴影变化、Prompt / 知识库 Handle / 标签颜色不同、连线统一为白色；并覆盖 Edit 按钮打开模态「系统提示词」编辑器（校验 modal / parent / 初始草稿值）、Markdown 预览展开 / 收起、保存回写与撤销 / 重做、全窗编辑器几何（文本域贴满窗口且无边框圆角、无重复内部标题）。E2E 使用 `electron.launch` 的 `--no-sandbox` 仅作为受限主机测试参数，应用自身的 `BrowserWindow` `sandbox:true` 不变；受限主机可把 `TEMP` / `TMP` / `PLAYWRIGHT_TRANSFORM_CACHE_DIR` 指向工作区临时目录（README 命令）。 后续扩展：菜单添加记忆节点、绿色记忆端口、LLM ↔ 记忆双向连线 / 反馈环、记忆管理窗口搜索 / 新建 / 编辑 / 删除 / Markdown 查看、节点计数刷新、记忆注入与自动写入 / 磁盘持久化；连线布局点悬停 / 拖动 / bendPoint 持久化与撤销 / 重做；调试输出节点从交互菜单添加（单入 / 出端口，HANDLE.any）、Prompt 输出接入后端口变 Prompt 且 Handle 颜色与 LLM Prompt Handle 一致、再接知识库变「任意」、撤销 / 重做恢复，运行后控制台自动展开并显示日志、收起 / 展开 / 清空；再接知识库 / 记忆读取 / LLM 记忆写入与 debug→LLM 记忆读，控制台同时显示三类日志徽标与对应内容；点击对话区「清空」后消息与 chat 文件为空、记忆文件不变、调试日志保留，再发送「清空后继续」仍注入节点记忆；控制台「弹出」后出现独立非模态「控制台」窗口（有 parent），dock 隐藏，弹窗显示已有日志并实时收到新日志；弹窗清空后日志为空、按钮禁用；关闭弹窗后 dock 恢复且展开显示暂无调试输出；对话栏清空、控制台弹出 / 清空按钮含可见 SVG 且无文字内容，并保留 accessible name；对话输入为 Astryx ChatComposer（两行最小高度 ≥43px、5 行输入自动增高 >30px、清空后回落），发送按钮在 composer 内右下角且仅为 SVG 向上箭头、空值 / 运行中禁用；聊天记录底部渐隐层（testid chat-fade）可见、computed linear-gradient、pointer-events none、高度 >20px，composer 父容器 border-top-width 为 0（无分割线）；聊天栏「全屏聊天」按钮为纯 SVG 面板图标，点击后聊天栏宽度缓动至 workspace 全宽、flowPane 宽度 →0、图标 computed transform 旋转 180°，再点「退出全屏」恢复原宽度与 flowPane；全屏时 chat-history 与 composer 容器宽度 ≤961px 且中心与 chatPane 中心偏差 <2px；渐隐层高度 >20 且 <40px、消息区 paddingBottom ≥ fade 高度，滚到底时最后子元素 bottom ≤ fade top +1px；导出流程用 main 进程 stub 的 dialog / shell 验证 defaultPath 可写（实际写入）、showItemInFolder 被调用、读回文件 schema 为 fugue.flow；通过原生 flow-import 菜单项触发导入警告 alertdialog，确认按钮 1s 后仍禁用、满 3s 才启用，取消不调用 openDialog，stub openDialog 返回导出文件后确认导入成功并保持节点数。
+- `tests/e2e/knowledge.spec.ts`（1，Playwright）：隔离 `FUGUE_USER_DATA_DIR` 与 `FUGUE_KNOWLEDGE_DIR` 启动 Electron，验证知识库栏位于窗口最右、画布 / 控制台右侧并对齐工作区右边缘，可与对话分栏共存并可折叠 / 展开（D-063）；通过输入对话框新建 / 删除知识库，在知识库与嵌套文件夹内新建 / 重命名 / 删除文件夹与 Markdown（仅输入名称时自动补 `.md`），Markdown 在独立模态窗口打开、编辑、预览；编辑器断言底部无关闭 / 保存按钮，顶部纯 SVG 保存图标位于文本域上方，Ctrl+S 保存落盘，随后修改并用顶部图标保存（D-064）；用原生窗口关闭触发未保存确认并在保存后正常关闭；检查磁盘文件内容 / 重命名 / 递归删除、目录树刷新，以及流程知识库节点的名称、Markdown 计数与删除后的空状态。
 - 未做：覆盖率阈值、RTL 组件测试、打包后 exe 的自动烟测（已手工生成 win-unpacked）。
 
 ## 8. 构建、打包与发布

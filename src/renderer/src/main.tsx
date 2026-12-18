@@ -8,6 +8,7 @@ import './styles/fonts.css';
 import './styles/global.css';
 import { fugueTheme } from './theme/fugue.js';
 import { DebugConsoleWindow } from './windows/DebugConsoleWindow';
+import { KnowledgeEditorWindow } from './windows/KnowledgeEditorWindow';
 import { MainWindow } from './windows/MainWindow';
 import { MemoryManagerWindow } from './windows/MemoryManagerWindow';
 import { NodeSettingsWindow } from './windows/NodeSettingsWindow';
@@ -22,16 +23,19 @@ document.title =
       ? 'LLM 节点设置'
       : windowKind === 'prompt-editor'
         ? '系统提示词'
-        : windowKind === 'memory-manager'
-          ? '记忆管理'
-          : windowKind === 'debug-console'
-            ? '控制台'
-            : 'Fugue';
+        : windowKind === 'knowledge-editor'
+          ? 'Markdown 编辑'
+          : windowKind === 'memory-manager'
+            ? '记忆管理'
+            : windowKind === 'debug-console'
+              ? '控制台'
+              : 'Fugue';
 
 function WindowRoot() {
   if (windowKind === 'settings') return <SettingsWindow />;
   if (windowKind === 'node-settings') return <NodeSettingsWindow />;
   if (windowKind === 'prompt-editor') return <PromptEditorWindow />;
+  if (windowKind === 'knowledge-editor') return <KnowledgeEditorWindow />;
   if (windowKind === 'memory-manager') return <MemoryManagerWindow />;
   if (windowKind === 'debug-console') return <DebugConsoleWindow />;
   return <MainWindow />;

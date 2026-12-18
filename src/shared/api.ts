@@ -9,6 +9,17 @@ import type {
   FlowRunResult,
   GlobalLlmSettings,
   KnowledgeBaseInfo,
+  KnowledgeCreateBaseInput,
+  KnowledgeCreateFolderInput,
+  KnowledgeCreateMarkdownInput,
+  KnowledgeDeleteEntryInput,
+  KnowledgeEditorBootstrap,
+  KnowledgeEditorOpenInput,
+  KnowledgeEditorSaveInput,
+  KnowledgeKbInput,
+  KnowledgeMutationResult,
+  KnowledgeRenameEntryInput,
+  KnowledgeTreeResult,
   LlmNodeData,
   LlmSettingsUpdate,
   MemoryEntry,
@@ -110,5 +121,16 @@ export interface FugueApi {
   };
   knowledge: {
     list(): Promise<KnowledgeBaseInfo[]>;
+    tree(input: KnowledgeKbInput): Promise<KnowledgeTreeResult>;
+    createBase(input: KnowledgeCreateBaseInput): Promise<KnowledgeMutationResult>;
+    deleteBase(input: KnowledgeKbInput): Promise<KnowledgeMutationResult>;
+    createFolder(input: KnowledgeCreateFolderInput): Promise<KnowledgeMutationResult>;
+    createMarkdown(input: KnowledgeCreateMarkdownInput): Promise<KnowledgeMutationResult>;
+    renameEntry(input: KnowledgeRenameEntryInput): Promise<KnowledgeMutationResult>;
+    deleteEntry(input: KnowledgeDeleteEntryInput): Promise<KnowledgeMutationResult>;
+    openEditor(input: KnowledgeEditorOpenInput): Promise<KnowledgeMutationResult>;
+    getEditorBootstrap(): Promise<KnowledgeEditorBootstrap>;
+    saveEditor(input: KnowledgeEditorSaveInput): Promise<KnowledgeMutationResult>;
+    onChanged(listener: () => void): () => void;
   };
 }

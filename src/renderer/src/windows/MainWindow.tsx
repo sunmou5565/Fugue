@@ -3,6 +3,7 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
 import { HStack, Layout, LayoutContent, LayoutFooter } from '@astryxdesign/core/Layout';
+import { IconButton } from '@astryxdesign/core/IconButton';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { Text } from '@astryxdesign/core/Text';
 import type {
@@ -14,15 +15,18 @@ import type {
   KnowledgeBaseInfo,
   NodeRunStatus,
 } from '@shared/schemas';
+import { PanelIcon } from '../components/Icons';
 import { ChatPanel } from '../features/chat/ChatPanel';
 import { DebugConsole } from '../features/flow/DebugConsole';
 import { FlowCanvas } from '../features/flow/FlowCanvas';
+import { KnowledgeSidebar } from '../features/knowledge/KnowledgeSidebar';
 import styles from './MainWindow.module.css';
 
 const MIN_RATIO = 0.22;
 const MAX_RATIO = 0.55;
 const DEFAULT_RATIO = 0.3;
 const RATIO_STORAGE_KEY = 'fugue.chatRatio';
+const KNOWLEDGE_PANE_STORAGE_KEY = 'fugue.knowledgePaneOpen';
 const IMPORT_CONFIRM_WAIT_MS = 3000;
 
 function clampRatio(value: number): number {
@@ -46,6 +50,9 @@ export function MainWindow() {
   const [debugLogs, setDebugLogs] = useState<DebugLogEntry[]>([]);
   const [consolePopped, setConsolePopped] = useState(false);
   const [chatFullscreen, setChatFullscreen] = useState(false);
+  const [knowledgePaneOpen, setKnowledgePaneOpen] = useState(
+    () => window.localStorage.getItem(KNOWLEDGE_PANE_STORAGE_KEY) !== '0',
+  );
   const [importPromptOpen, setImportPromptOpen] = useState(false);
   const [importWaitSeconds, setImportWaitSeconds] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -86,12 +93,19 @@ export function MainWindow() {
     void load();
 
     const offSettings = window.fugue.settings.onUpdated((updated) => setSettings(updated));
+    const offKnowledge = window.fugue.knowledge.onChanged(() => {
+      void window.fugue.knowledge
+        .list()
+        .then(setKnowledgeBases)
+        .catch(() => undefined);
+    });
     const offNodeStatus = window.fugue.flow.onNodeStatus((event: FlowNodeStatusEvent) => {
       setNodeStatuses((previous) => ({ ...previous, [event.nodeId]: event.status }));
     });
     return () => {
       active = false;
       offSettings();
+      offKnowledge();
       offNodeStatus();
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
     };
@@ -100,6 +114,10 @@ export function MainWindow() {
   useEffect(() => {
     window.localStorage.setItem(RATIO_STORAGE_KEY, String(ratio));
   }, [ratio]);
+
+  useEffect(() => {
+    window.localStorage.setItem(KNOWLEDGE_PANE_STORAGE_KEY, knowledgePaneOpen ? '1' : '0');
+  }, [knowledgePaneOpen]);
 
   useEffect(() => {
     if (!importPromptOpen) return;
@@ -302,104 +320,131 @@ export function MainWindow() {
           chatFullscreen ? styles.workspaceChatFullscreen : ''
         }`}
         data-testid="workspace"
-        ref={workspaceRef}
       >
-        <section
-          className={styles.chatPane}
-          data-testid="chat-pane"
-          data-fullscreen={chatFullscreen ? 'true' : 'false'}
-          style={{ width: chatFullscreen ? '100%' : `${ratio * 100}%` }}
-        >
-          <ChatPanel
-            messages={messages}
-            running={running}
-            error={runError}
-            warnings={warnings}
-            onClear={handleClearChat}
-            isFullscreen={chatFullscreen}
-            onToggleFullscreen={toggleChatFullscreen}
-            onSend={(text) => {
-              void handleSend(text);
+        <div className={styles.mainArea} ref={workspaceRef}>
+          <section
+            className={styles.chatPane}
+            data-testid="chat-pane"
+            data-fullscreen={chatFullscreen ? 'true' : 'false'}
+            style={{ width: chatFullscreen ? '100%' : `${ratio * 100}%` }}
+          >
+            <ChatPanel
+              messages={messages}
+              running={running}
+              error={runError}
+              warnings={warnings}
+              onClear={handleClearChat}
+              isFullscreen={chatFullscreen}
+              onToggleFullscreen={toggleChatFullscreen}
+              onSend={(text) => {
+                void handleSend(text);
+              }}
+            />
+          </section>
+          <div
+            className={`${styles.splitter} ${chatFullscreen ? styles.splitterHidden : ''}`}
+            role="separator"
+            aria-label="调整对话与节点图宽度"
+            aria-orientation="vertical"
+            aria-hidden={chatFullscreen || undefined}
+            aria-valuemin={Math.round(MIN_RATIO * 100)}
+            aria-valuemax={Math.round(MAX_RATIO * 100)}
+            aria-valuenow={Math.round(ratio * 100)}
+            tabIndex={chatFullscreen ? -1 : 0}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              draggingRef.current = true;
+              setDragging(true);
+            }}
+            onPointerMove={(event) => {
+              if (!draggingRef.current) return;
+              const rect = workspaceRef.current?.getBoundingClientRect();
+              if (!rect || rect.width <= 0) return;
+              setRatio(clampRatio((event.clientX - rect.left) / rect.width));
+            }}
+            onPointerUp={(event) => {
+              if (!draggingRef.current) return;
+              draggingRef.current = false;
+              setDragging(false);
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+              }
+            }}
+            onPointerCancel={() => {
+              draggingRef.current = false;
+              setDragging(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                setRatio((current) => clampRatio(current - 0.02));
+              } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                setRatio((current) => clampRatio(current + 0.02));
+              }
             }}
           />
-        </section>
+          <section
+            className={`${styles.flowPane} ${chatFullscreen ? styles.flowPaneHidden : ''}`}
+            data-testid="flow-pane"
+            inert={chatFullscreen || undefined}
+          >
+            <div className={styles.canvasArea}>
+              <FlowCanvas
+                key={flowInit.key}
+                initialGraph={flowInit.graph}
+                settings={settings}
+                knowledgeBases={knowledgeBases}
+                nodeStatuses={nodeStatuses}
+                onGraphChange={handleGraphChange}
+              />
+              {saveError ? (
+                <div className={styles.saveError}>
+                  <Banner
+                    status="error"
+                    title="流程保存失败"
+                    description={saveError}
+                    isDismissable
+                    onDismiss={() => setSaveError(null)}
+                  />
+                </div>
+              ) : null}
+            </div>
+            {consolePopped ? null : (
+              <DebugConsole
+                logs={debugLogs}
+                onClear={handleClearDebugConsole}
+                onPopOut={handlePopOutDebugConsole}
+              />
+            )}
+          </section>
+        </div>
         <div
-          className={`${styles.splitter} ${chatFullscreen ? styles.splitterHidden : ''}`}
-          role="separator"
-          aria-label="调整对话与节点图宽度"
-          aria-orientation="vertical"
-          aria-hidden={chatFullscreen || undefined}
-          aria-valuemin={Math.round(MIN_RATIO * 100)}
-          aria-valuemax={Math.round(MAX_RATIO * 100)}
-          aria-valuenow={Math.round(ratio * 100)}
-          tabIndex={chatFullscreen ? -1 : 0}
-          onPointerDown={(event) => {
-            event.currentTarget.setPointerCapture(event.pointerId);
-            draggingRef.current = true;
-            setDragging(true);
-          }}
-          onPointerMove={(event) => {
-            if (!draggingRef.current) return;
-            const rect = workspaceRef.current?.getBoundingClientRect();
-            if (!rect || rect.width <= 0) return;
-            setRatio(clampRatio((event.clientX - rect.left) / rect.width));
-          }}
-          onPointerUp={(event) => {
-            if (!draggingRef.current) return;
-            draggingRef.current = false;
-            setDragging(false);
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-              event.currentTarget.releasePointerCapture(event.pointerId);
-            }
-          }}
-          onPointerCancel={() => {
-            draggingRef.current = false;
-            setDragging(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowLeft') {
-              event.preventDefault();
-              setRatio((current) => clampRatio(current - 0.02));
-            } else if (event.key === 'ArrowRight') {
-              event.preventDefault();
-              setRatio((current) => clampRatio(current + 0.02));
-            }
-          }}
-        />
-        <section
-          className={`${styles.flowPane} ${chatFullscreen ? styles.flowPaneHidden : ''}`}
-          data-testid="flow-pane"
+          className={`${styles.knowledgePane} ${
+            knowledgePaneOpen ? styles.knowledgePaneOpen : styles.knowledgePaneCollapsed
+          } ${chatFullscreen ? styles.knowledgePaneHidden : ''}`}
+          data-testid="knowledge-pane"
+          data-open={knowledgePaneOpen ? 'true' : 'false'}
           inert={chatFullscreen || undefined}
         >
-          <div className={styles.canvasArea}>
-            <FlowCanvas
-              key={flowInit.key}
-              initialGraph={flowInit.graph}
-              settings={settings}
+          {knowledgePaneOpen ? (
+            <KnowledgeSidebar
               knowledgeBases={knowledgeBases}
-              nodeStatuses={nodeStatuses}
-              onGraphChange={handleGraphChange}
+              onCollapse={() => setKnowledgePaneOpen(false)}
             />
-            {saveError ? (
-              <div className={styles.saveError}>
-                <Banner
-                  status="error"
-                  title="流程保存失败"
-                  description={saveError}
-                  isDismissable
-                  onDismiss={() => setSaveError(null)}
-                />
-              </div>
-            ) : null}
-          </div>
-          {consolePopped ? null : (
-            <DebugConsole
-              logs={debugLogs}
-              onClear={handleClearDebugConsole}
-              onPopOut={handlePopOutDebugConsole}
-            />
+          ) : (
+            <div className={styles.knowledgeRail}>
+              <IconButton
+                variant="ghost"
+                size="sm"
+                label="展开知识库栏"
+                tooltip="展开知识库栏"
+                icon={<PanelIcon />}
+                onClick={() => setKnowledgePaneOpen(true)}
+              />
+            </div>
           )}
-        </section>
+        </div>
       </div>
       <Dialog
         isOpen={importPromptOpen}

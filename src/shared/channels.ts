@@ -27,6 +27,16 @@ export const IPC = {
   chatLoad: 'chat:load',
   chatSave: 'chat:save',
   knowledgeList: 'knowledge:list',
+  knowledgeTree: 'knowledge:tree',
+  knowledgeCreateBase: 'knowledge:createBase',
+  knowledgeDeleteBase: 'knowledge:deleteBase',
+  knowledgeCreateFolder: 'knowledge:createFolder',
+  knowledgeCreateMarkdown: 'knowledge:createMarkdown',
+  knowledgeRenameEntry: 'knowledge:renameEntry',
+  knowledgeDeleteEntry: 'knowledge:deleteEntry',
+  knowledgeEditorOpen: 'knowledge:editor:open',
+  knowledgeEditorGetBootstrap: 'knowledge:editor:getBootstrap',
+  knowledgeEditorSave: 'knowledge:editor:save',
   openExternal: 'app:openExternal',
 } as const;
 
@@ -37,4 +47,5 @@ export const EVENTS = {
   memoryUpdated: 'memory:updated',
   debugConsoleUpdated: 'debugConsole:updated',
   debugConsoleWindowState: 'debugConsole:windowState',
+  knowledgeChanged: 'knowledge:changed',
 } as const;

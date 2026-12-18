@@ -4,6 +4,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import type { KnowledgeBaseInfo } from '@shared/schemas';
 import { estimateTokens } from '@shared/text';
 import { resolveKnowledgeRoot as resolveKnowledgeDirectory } from '../utils/knowledgeRoot';
+import { normalizeKnowledgeBaseId } from './knowledgeStore';
 
 export interface KnowledgeContent {
   id: string;
@@ -82,10 +83,7 @@ function collectMarkdownFiles(dir: string): Array<{ rel: string; content: string
 }
 
 function resolveKbDir(kbId: string): { id: string; dir: string } {
-  const id = kbId.trim();
-  if (!id || id.startsWith('.') || id.includes('/') || id.includes('\\') || id.includes('..')) {
-    throw new Error('无效的知识库名称');
-  }
+  const id = normalizeKnowledgeBaseId(kbId);
   const root = resolveKnowledgeRoot();
   const dir = resolve(root, id);
   if (!dir.startsWith(root + sep)) throw new Error('无效的知识库路径');

@@ -1,12 +1,26 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { EVENTS, IPC } from '@shared/channels';
-import type { ChatMessage, FlowGraph, GlobalLlmSettings, LlmNodeData } from '@shared/schemas';
+import type {
+  ChatMessage,
+  FlowGraph,
+  GlobalLlmSettings,
+  KnowledgeMutationResult,
+  LlmNodeData,
+} from '@shared/schemas';
 import {
   chatMessageSchema,
   fetchModelsInputSchema,
   flowGraphSchema,
   flowRunRequestSchema,
+  knowledgeCreateBaseInputSchema,
+  knowledgeCreateFolderInputSchema,
+  knowledgeCreateMarkdownInputSchema,
+  knowledgeDeleteEntryInputSchema,
+  knowledgeEditorOpenInputSchema,
+  knowledgeEditorSaveInputSchema,
+  knowledgeKbInputSchema,
+  knowledgeRenameEntryInputSchema,
   llmSettingsUpdateSchema,
   memoryManagerOpenInputSchema,
   memoryManagerSaveInputSchema,
@@ -19,6 +33,7 @@ import {
 import * as settingsService from './services/settingsService';
 import * as persistence from './services/persistence';
 import * as knowledgeService from './services/knowledgeService';
+import * as knowledgeStore from './services/knowledgeStore';
 import * as memoryService from './services/memoryService';
 import { appendDebugLogs, clearDebugLogs, getDebugLogs } from './services/debugConsoleStore';
 import { chatCompletion, fetchModelsFromApi } from './services/modelDiscovery';
@@ -26,6 +41,7 @@ import { runFlow } from './services/flowRunner';
 import {
   createNodeSettingsWindow,
   createDebugConsoleWindow,
+  createKnowledgeEditorWindow,
   createMemoryManagerWindow,
   createPromptEditorWindow,
   createSettingsWindow,
@@ -62,6 +78,16 @@ interface MemoryManagerSession {
 
 const memoryManagerSessions = new Map<number, MemoryManagerSession>();
 
+interface KnowledgeEditorSession {
+  dialog: BrowserWindow;
+  kbId: string;
+  kbName: string;
+  path: string;
+  content: string;
+}
+
+const knowledgeEditorSessions = new Map<number, KnowledgeEditorSession>();
+
 function settleNodeSession(
   session: NodeSettingsSession,
   result: { data: LlmNodeData } | null,
@@ -90,9 +116,23 @@ function settlePromptEditorSession(
   }
 }
 
-function broadcast(channel: string, payload: unknown): void {
+function broadcast(channel: string, payload?: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(channel, payload);
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function knowledgeMutation(action: () => string | void): KnowledgeMutationResult {
+  try {
+    const path = action();
+    broadcast(EVENTS.knowledgeChanged);
+    return path ? { ok: true, path } : { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error) };
   }
 }
 
@@ -371,6 +411,135 @@ export function registerIpcHandlers(): void {
   });
 
   ipcMain.handle(IPC.knowledgeList, () => knowledgeService.listKnowledgeBases());
+
+  ipcMain.handle(IPC.knowledgeTree, (_event, rawInput: unknown) => {
+    const parsed = knowledgeKbInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '知识库参数无效' };
+    try {
+      return {
+        ok: true,
+        entries: knowledgeStore.listKnowledgeTree(
+          knowledgeService.resolveKnowledgeRoot(),
+          parsed.data,
+        ),
+      };
+    } catch (error) {
+      return { ok: false, error: errorMessage(error) };
+    }
+  });
+
+  ipcMain.handle(IPC.knowledgeCreateBase, (_event, rawInput: unknown) => {
+    const parsed = knowledgeCreateBaseInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '知识库名称无效' };
+    return knowledgeMutation(() =>
+      knowledgeStore.createKnowledgeBase(knowledgeService.resolveKnowledgeRoot(), parsed.data),
+    );
+  });
+
+  ipcMain.handle(IPC.knowledgeDeleteBase, (_event, rawInput: unknown) => {
+    const parsed = knowledgeKbInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '知识库参数无效' };
+    return knowledgeMutation(() => {
+      knowledgeStore.deleteKnowledgeBase(knowledgeService.resolveKnowledgeRoot(), parsed.data);
+    });
+  });
+
+  ipcMain.handle(IPC.knowledgeCreateFolder, (_event, rawInput: unknown) => {
+    const parsed = knowledgeCreateFolderInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '文件夹名称无效' };
+    return knowledgeMutation(() =>
+      knowledgeStore.createKnowledgeFolder(knowledgeService.resolveKnowledgeRoot(), parsed.data),
+    );
+  });
+
+  ipcMain.handle(IPC.knowledgeCreateMarkdown, (_event, rawInput: unknown) => {
+    const parsed = knowledgeCreateMarkdownInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '文件名无效' };
+    return knowledgeMutation(() =>
+      knowledgeStore.createKnowledgeMarkdown(knowledgeService.resolveKnowledgeRoot(), parsed.data),
+    );
+  });
+
+  ipcMain.handle(IPC.knowledgeRenameEntry, (_event, rawInput: unknown) => {
+    const parsed = knowledgeRenameEntryInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '重命名参数无效' };
+    return knowledgeMutation(() =>
+      knowledgeStore.renameKnowledgeEntry(knowledgeService.resolveKnowledgeRoot(), parsed.data),
+    );
+  });
+
+  ipcMain.handle(IPC.knowledgeDeleteEntry, (_event, rawInput: unknown) => {
+    const parsed = knowledgeDeleteEntryInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '删除参数无效' };
+    return knowledgeMutation(() => {
+      knowledgeStore.deleteKnowledgeEntry(knowledgeService.resolveKnowledgeRoot(), parsed.data);
+    });
+  });
+
+  ipcMain.handle(IPC.knowledgeEditorOpen, (event, rawInput: unknown) => {
+    const parsed = knowledgeEditorOpenInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: '编辑器参数无效' };
+    const parent = parentWindowOf(event);
+    if (!parent) return { ok: false, error: '无法找到主窗口' };
+    for (const session of knowledgeEditorSessions.values()) {
+      if (session.dialog.isDestroyed()) continue;
+      if (session.kbId === parsed.data.kbId && session.path === parsed.data.path) {
+        if (session.dialog.isMinimized()) session.dialog.restore();
+        session.dialog.focus();
+        return { ok: true, path: session.path };
+      }
+      session.dialog.focus();
+      return { ok: false, error: '已有打开的 Markdown 编辑窗口' };
+    }
+    try {
+      const document = knowledgeStore.readKnowledgeMarkdown(
+        knowledgeService.resolveKnowledgeRoot(),
+        parsed.data,
+      );
+      const dialog = createKnowledgeEditorWindow(parent);
+      const id = dialog.webContents.id;
+      const session: KnowledgeEditorSession = {
+        dialog,
+        kbId: document.kbId,
+        kbName: document.kbName,
+        path: document.path,
+        content: document.content,
+      };
+      knowledgeEditorSessions.set(id, session);
+      dialog.on('closed', () => {
+        knowledgeEditorSessions.delete(id);
+      });
+      return { ok: true, path: document.path };
+    } catch (error) {
+      return { ok: false, error: errorMessage(error) };
+    }
+  });
+
+  ipcMain.handle(IPC.knowledgeEditorGetBootstrap, (event) => {
+    const session = knowledgeEditorSessions.get(event.sender.id);
+    if (!session) throw new Error('当前窗口不是 Markdown 编辑窗口');
+    return {
+      kbId: session.kbId,
+      kbName: session.kbName,
+      path: session.path,
+      content: session.content,
+    };
+  });
+
+  ipcMain.handle(IPC.knowledgeEditorSave, (event, rawInput: unknown) => {
+    const session = knowledgeEditorSessions.get(event.sender.id);
+    if (!session) return { ok: false, error: '当前窗口不是 Markdown 编辑窗口' };
+    const parsed = knowledgeEditorSaveInputSchema.safeParse(rawInput);
+    if (!parsed.success) return { ok: false, error: 'Markdown 内容格式无效' };
+    return knowledgeMutation(() => {
+      knowledgeStore.writeKnowledgeMarkdown(knowledgeService.resolveKnowledgeRoot(), {
+        kbId: session.kbId,
+        path: session.path,
+        content: parsed.data.content,
+      });
+      session.content = parsed.data.content;
+    });
+  });
 
   ipcMain.handle(IPC.openExternal, async (_event, rawUrl: unknown) => {
     if (typeof rawUrl !== 'string') throw new Error('无效链接');

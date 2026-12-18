@@ -63,6 +63,17 @@ const api: FugueApi = {
   },
   knowledge: {
     list: () => ipcRenderer.invoke(IPC.knowledgeList),
+    tree: (input) => ipcRenderer.invoke(IPC.knowledgeTree, input),
+    createBase: (input) => ipcRenderer.invoke(IPC.knowledgeCreateBase, input),
+    deleteBase: (input) => ipcRenderer.invoke(IPC.knowledgeDeleteBase, input),
+    createFolder: (input) => ipcRenderer.invoke(IPC.knowledgeCreateFolder, input),
+    createMarkdown: (input) => ipcRenderer.invoke(IPC.knowledgeCreateMarkdown, input),
+    renameEntry: (input) => ipcRenderer.invoke(IPC.knowledgeRenameEntry, input),
+    deleteEntry: (input) => ipcRenderer.invoke(IPC.knowledgeDeleteEntry, input),
+    openEditor: (input) => ipcRenderer.invoke(IPC.knowledgeEditorOpen, input),
+    getEditorBootstrap: () => ipcRenderer.invoke(IPC.knowledgeEditorGetBootstrap),
+    saveEditor: (input) => ipcRenderer.invoke(IPC.knowledgeEditorSave, input),
+    onChanged: (listener) => subscribe<void>(EVENTS.knowledgeChanged, () => listener()),
   },
 };
 
