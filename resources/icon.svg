@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 480 480" role="img" aria-labelledby="title desc">
+  <title id="title">Fugue — 三拍 Three Beats</title>
+  <desc id="desc">一条薄荷色 S 形流线从左下流向右上，途中穿过三个实心圆形节点。</desc>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="#0E131B"/>
+  <path d="M145 362 C234 362 171 260 256 256 C342 252 282 154 369 154" fill="none" stroke="#6BD4B7" stroke-width="38" stroke-linecap="round"/>
+  <g fill="#F5EFE3">
+    <circle cx="145" cy="362" r="36"/>
+    <circle cx="256" cy="256" r="26"/>
+    <circle cx="369" cy="154" r="36"/>
+  </g>
+</svg>

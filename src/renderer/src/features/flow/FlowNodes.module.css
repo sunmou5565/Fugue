@@ -1,0 +1,340 @@
+.node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3);
+  background: var(--color-background-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  box-shadow: var(--shadow-low);
+  color: var(--color-text-primary);
+}
+
+.node.nodeSelected {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 2px var(--color-background-body),
+    0 0 0 4px var(--color-accent);
+}
+
+:global(.react-flow__node:focus-visible) > .node {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 2px var(--color-background-body),
+    0 0 0 4px var(--color-accent);
+}
+
+.node:focus-within {
+  border-color: var(--color-accent);
+  box-shadow:
+    0 0 0 2px var(--color-background-body),
+    0 0 0 4px var(--color-accent);
+}
+
+.nodeNarrow {
+  width: 210px;
+}
+
+.nodeWide {
+  width: 248px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--spacing-6);
+}
+
+.kind {
+  flex: 0 0 auto;
+  padding: 1px var(--spacing-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-2xs);
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.action {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.modelName {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  font-family: var(--font-family-code);
+  font-size: var(--font-size-xs);
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+}
+
+.memoryCount {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--spacing-2);
+  border-radius: var(--radius-full);
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-2xs);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.statusRunning {
+  border-color: var(--color-warning);
+}
+
+.statusSuccess {
+  border-color: var(--color-success);
+}
+
+.statusError {
+  border-color: var(--color-error);
+}
+
+.statusRow {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-2xs);
+  line-height: 1.4;
+}
+
+.statusRow.statusRunning {
+  color: var(--color-text-warning);
+}
+
+.statusRow.statusSuccess {
+  color: var(--color-text-success);
+}
+
+.statusRow.statusError {
+  color: var(--color-text-error);
+}
+
+.handle {
+  width: 10px;
+  height: 10px;
+  background: var(--color-accent);
+  border: 2px solid var(--color-background-surface);
+}
+
+.handleInputOut {
+  top: 32px;
+}
+
+.handleOutputIn {
+  top: 32px;
+}
+
+.handleLlmPromptIn {
+  top: 58px;
+}
+
+.handleLlmKnowledgeIn {
+  top: 84px;
+}
+
+.handleLlmPromptOut {
+  top: 58px;
+}
+
+.handleLlmMemoryIn {
+  top: 110px;
+}
+
+.handleLlmMemoryOut {
+  top: 84px;
+}
+
+.handleMemoryIn,
+.handleMemoryOut {
+  top: 58px;
+}
+
+.handleKnowledgeOut {
+  top: 94px;
+}
+
+.portLabel {
+  position: absolute;
+  z-index: 1;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-2xs);
+  line-height: 1.3;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.portInputOut {
+  left: calc(100% + var(--spacing-2));
+  top: 25px;
+}
+
+.portOutputIn {
+  right: calc(100% + var(--spacing-2));
+  top: 25px;
+}
+
+.portLlmPromptIn {
+  right: calc(100% + var(--spacing-2));
+  top: 51px;
+}
+
+.portLlmKnowledgeIn {
+  right: calc(100% + var(--spacing-2));
+  top: 77px;
+}
+
+.portLlmPromptOut {
+  left: calc(100% + var(--spacing-2));
+  top: 51px;
+}
+
+.portLlmMemoryIn {
+  right: calc(100% + var(--spacing-2));
+  top: 103px;
+}
+
+.portLlmMemoryOut {
+  left: calc(100% + var(--spacing-2));
+  top: 77px;
+}
+
+.portMemoryIn {
+  right: calc(100% + var(--spacing-2));
+  top: 51px;
+}
+
+.portMemoryOut {
+  left: calc(100% + var(--spacing-2));
+  top: 51px;
+}
+
+.promptField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.promptHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-1);
+  min-width: 0;
+}
+
+.promptToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-element);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.promptToggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.promptChevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+  transition: transform 120ms ease;
+}
+
+.promptChevronOpen {
+  transform: rotate(180deg);
+}
+
+.promptInput {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.promptTrigger {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  white-space: nowrap;
+}
+
+.portKnowledgeOut {
+  left: calc(100% + var(--spacing-2));
+  top: 87px;
+}
+
+.handlePrompt {
+  background: var(--color-data-categorical-blue);
+}
+
+.handleKnowledge {
+  background: var(--color-data-categorical-purple);
+}
+
+.handleMemory {
+  background: var(--color-data-categorical-green);
+}
+
+.portPrompt {
+  color: var(--color-text-blue);
+}
+
+.portKnowledge {
+  color: var(--color-text-purple);
+}
+
+.portMemory {
+  color: var(--color-text-green);
+}
+
+.portAny {
+  color: var(--color-text-secondary);
+}

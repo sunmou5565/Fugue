@@ -1,0 +1,93 @@
+<p align="right">
+  <img src="resources/icon.png" width="112" alt="Fugue — Three Beats 图标" />
+</p>
+
+# Fugue
+
+**节点化的大语言模型工作流桌面应用。**
+
+用画布组织 Prompt、模型、知识库与记忆，把一次性的对话变成可保存、可调试、可复用的流程。
+
+`Electron 45` · `React 19` · `TypeScript 6` · `Astryx 0.7` · `React Flow 13`
+
+---
+
+## 功能
+
+- **流程画布**：拖拽六类节点（输入、LLM、知识库、记忆、调试输出、输出）、连接数据流、调整连线布局点；支持撤销 / 重做与快捷键。**首次启动 / 无保存流程时显示空白画布，不预置默认节点。**
+- **LLM 节点**：可继承全局模型配置，也可单独设置接口地址、API Key、模型、上下文窗口与推理档位。系统提示词支持独立编辑窗口与 Markdown 预览。
+- **知识库**：从本地 `knowledge/<kbId>/` 选择 Markdown 知识库，整库内容注入上下文；支持多个知识库同时连接。**知识库只保存在本机，不进入 Git，也不打包进可执行文件。** 开发模式读取项目根目录 `knowledge/`；打包版读取 `FugueData` 同级的 `knowledge/`（例如 `release/knowledge/`；也可用 `FUGUE_KNOWLEDGE_DIR` 指定）。
+- **记忆**：记忆节点随流程读写问答记录，并提供独立的记忆管理窗口（搜索、查看、新建、编辑、删除）。
+- **调试**：调试输出节点可透传 Prompt / 知识库 / 记忆内容；控制台可停靠或独立弹出，按类型记录本次会话的调试日志。
+- **对话**：左侧对话区与节点图协同工作，支持自动滚动的消息列表、自适应输入框、全屏聊天与清空会话。
+- **导入 / 导出**：原生菜单操作；导入前提示覆盖当前流程图并强制等待 3 秒；导出文件可被再次导入，旧版本导出的流程也保持兼容。
+- **单文件便携版**：`bun run package:portable` 生成一个 Windows 可执行文件。运行数据保存在 exe 同级的 `FugueData/`，配置、流程、对话与记忆可随文件夹一起移动。
+
+## 快速开始
+
+环境要求：Windows 10 / 11 x64、Bun 1.4+；Astryx CLI 需要 Node.js 22.13+。
+
+```bash
+bun install
+bun run dev
+```
+
+常用命令：
+
+```bash
+bun run build              # 构建 main / preload / renderer
+bun run package            # 生成 release/win-unpacked/Fugue.exe（目录版）
+bun run package:portable   # 生成 release/Fugue.exe（单文件便携版）
+bun run theme:build        # 重新生成 Astryx 主题
+```
+
+## 本地数据与隐私
+
+- `knowledge/` 为本地私有知识库目录，已加入 `.gitignore`，**不在仓库或提交历史中，也不会进入打包产物**。
+- 打包版知识库默认位于 `FugueData` 同级的 `knowledge/`（**不在 `FugueData` 内部**）；`electron-builder` 不再复制 `knowledge/` 为 `extraResources`。
+- 打包版的运行数据默认写入 exe 同级的 `FugueData/`：
+  - `flow/current.json`、`chat/current.json`
+  - `settings/llm.json`、`memory/*.json`
+  - `secrets.json`（API Key 由 Electron `safeStorage` 加密）
+  - Chromium profile、localStorage 与导出回退目录
+- 知识库独立于 `FugueData`：`FugueData` 同级 `knowledge/`。
+- 开发模式可使用 `FUGUE_USER_DATA_DIR` 指定独立的本地数据目录；`FUGUE_KNOWLEDGE_DIR` 可指定知识库根目录。
+- `.gitignore` 已排除 `knowledge/`、`FugueData/`、`.tmp-*/`、`flow/`、`chat/`、`memory/`、`settings/`、`exports/`、`secrets.json`、数据库、日志、环境文件与构建产物。提交或上传前请先审核 `git status`。
+
+## 项目结构
+
+```text
+src/
+  main/                 Electron 主进程：窗口、菜单、IPC、服务与持久化
+  preload/              白名单 contextBridge API（window.fugue）
+  renderer/             React 界面：画布、对话、设置与各类子窗口
+  shared/               zod schema、IPC 通道、图算法与模型元数据
+tests/                  Vitest 单元测试 + Playwright Electron E2E
+resources/              应用图标、字体许可
+theme-src/              Astryx 主题源
+docs/                   需求、设计系统、工程规范、决策记录
+knowledge/              本地私有知识库（不纳入 Git）
+```
+
+## 质量检查
+
+```bash
+bun run typecheck
+bun run lint
+bun run test
+bun run test:e2e
+bunx prettier --check .
+bun run astryx -- doctor --built .
+```
+
+当前有 **40 项 Vitest 单元测试**与 2 条 Electron E2E 流程，覆盖图校验、流程执行、记忆与调试、窗口行为、导入导出、安全、图标路径，以及缺少知识库目录时的空白启动。
+
+## 文档
+
+- [需求基线](docs/requirements.md)
+- [设计系统](docs/design-system.md)
+- [工程规范](docs/engineering-standards.md)
+- [决策记录](docs/decisions.md)
+- [画布 ADR](docs/adr/0001-xyflow-react-flow.md)
+
+内部项目，未授权公开分发。

@@ -1,0 +1,22 @@
+appId: com.fugue.desktop
+productName: Fugue
+directories:
+  output: release
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/licenses
+    to: licenses
+  - from: resources/icon.png
+    to: icon.png
+asar: true
+npmRebuild: false
+electronDist: node_modules/electron/dist
+win:
+  icon: icon.ico
+  target:
+    - nsis
+portable:
+  artifactName: Fugue.exe

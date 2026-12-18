@@ -1,0 +1,67 @@
+.edgeAction {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-low);
+  pointer-events: all;
+  animation: edgeActionIn 120ms ease-out;
+}
+
+/* Keep edge controls above every SVG edge path, including React Flow's selected edge layer (z-index 1000). */
+:global(.react-flow__edgelabel-renderer) {
+  z-index: 1001;
+}
+
+.bendHandle {
+  position: absolute;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: var(--color-background-surface);
+  box-shadow: var(--shadow-low);
+  cursor: grab;
+  pointer-events: all;
+  touch-action: none;
+  animation: edgeActionIn 120ms ease-out;
+}
+
+.bendHandle::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.bendHandle:hover {
+  background: var(--color-background-muted);
+}
+
+.bendHandle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.bendHandleDragging {
+  cursor: grabbing;
+  background: var(--color-background-muted);
+}
+
+@keyframes edgeActionIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,37 @@
+# Dependencies, builds and reports
+node_modules/
+out/
+dist/
+release/
+coverage/
+test-results/
+playwright-report/
+.cache/
+
+# Private local knowledge base (never upload)
+knowledge/
+
+# Local app configuration, user data and exports
+FugueData/
+.tmp-*
+/flow/
+/chat/
+/memory/
+/settings/
+/exports/
+/secrets.json
+
+# Local databases, logs and environment files
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.tmp
+*.local
+.env
+.env.*
+!.env.example
+
+# OS / editor files
+.DS_Store
+Thumbs.db

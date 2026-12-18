@@ -1,0 +1,11 @@
+node_modules
+out
+dist
+release
+docs
+knowledge
+bun.lock
+src/renderer/src/theme/fugue.js
+src/renderer/src/theme/*.d.ts
+src/renderer/src/theme/*.css
+*.md
