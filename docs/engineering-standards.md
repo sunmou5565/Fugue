@@ -10,7 +10,7 @@
 
 ### 1.1 已确认
 
-- Electron 桌面应用；Windows 单机；以 Apache License 2.0 开源（D-065），产出单文件便携版 `.exe`。
+- Electron 桌面应用；Windows 单机；以 Apache License 2.0 开源（D-065），产出便携版（原生启动器 + Electron 运行时）与目录版。
 - 前端 React；UI 使用 Astryx；只以 Astryx 作为通用组件库。
 - 全 TypeScript；严格工程化。
 - 存储使用 SQLite 3。
@@ -56,7 +56,7 @@
 - **未安装 / 未接入**：`@astryxdesign/richtext` 与 Lexical、`better-sqlite3`（MVP 没有富文本编辑或数据库需求，D-018）；RTL 测试工具虽安装但当前自动化测试只用了 Vitest 纯函数与 Playwright E2E。
 - **脚本**：`dev`、`build`、`preview`、`typecheck`、`lint`、`test`、`test:e2e`、`theme:build`、`astryx`、`package`、`package:portable`。`typecheck` 对 `tsconfig.node.json` 与 `tsconfig.web.json` 分别执行 `tsc --noEmit --composite false`；`lint` 对全仓库运行 ESLint。
 - **主题 / 字体**：`theme-src/fugueTheme.ts` 继承 neutral，仅覆盖 typography；`theme:build` 生成 `src/renderer/src/theme/`；当前自托管 TTF 400/500/700（D-020），WOFF2 待办。
-- **已验证**：D-062 ~ D-065 运行 `typecheck`、`lint`、Vitest 44 项（10 文件）、Playwright Electron E2E 3 项（主功能全流程、无知识库目录空白启动、知识库管理栏与编辑器全流程）、`build`、Astryx doctor（0 fail，2 个 warn：源文件 Astryx 纯度建议、PATH 上同名 `astryx` 命令）；按用户明确指示完成 `bun run package`（`release/win-unpacked/Fugue.exe`）与 `bun run package:portable`（`release/Fugue.exe`），并以隔离数据烟测目录版（右侧栏 / 编辑器 / Ctrl+S）与便携版窗口启动；审计确认打包资源含 `LICENSE`（Apache-2.0）与字体 OFL、不含 `knowledge` / `FugueData` / 用户数据。
+- **已验证**：D-062 ~ D-065 运行 `typecheck`、`lint`、Vitest 44 项（10 文件）、Playwright Electron E2E 3 项（主功能全流程、无知识库目录空白启动、知识库管理栏与编辑器全流程）、`build`、Astryx doctor（0 fail，2 个 warn：源文件 Astryx 纯度建议、PATH 上同名 `astryx` 命令）；按用户明确指示完成 `bun run package`（`release/win-unpacked/Fugue.exe`）与 `bun run package:portable`（`release/Fugue.exe`），并以隔离数据烟测目录版（右侧栏 / 编辑器 / Ctrl+S）与便携版窗口启动；审计确认打包资源含 `LICENSE`（Apache-2.0）与字体 OFL、不含 `knowledge` / `FugueData` / 用户数据。D-066（2026-12-19）复跑 typecheck、lint、Vitest 44 项 / 10 文件、E2E 3 项、build 与 `bun run package:portable`；新增 Windows 原生启动器并烟测目录版 / 便携版无参数启动（主窗口响应、FugueData 同级写入）、打包运行时右侧栏 / 独立 Markdown 编辑窗 / Ctrl+S 落盘。
 
 ## 2. 架构与目录
 
@@ -326,12 +326,13 @@ export type FlowGetInput = z.infer<typeof flowGetInput>;
 
 - 开发：`bun run dev`（electron-vite 启动主进程、preload 与渲染层开发服务器）；类型检查与 lint 独立脚本。
 - 构建：electron-vite 构建 main / preload / renderer；渲染层资源（字体、CSS）随构建产物打包。
-- 打包：electron-builder；优先 Windows x64。已实现 **portable 单文件 exe**（`bun run package:portable` → `release/Fugue.exe`，D-056）并完成启动烟测；若单文件启动体验或原生模块兼容不可接受，回退候选为 NSIS 单文件安装器（尚未验证）。
-- portable 注意：单文件 exe 运行时会自解压到临时目录；数据库 / 日志必须存 `userData`；启动速度、原生 `.node` 模块加载、字体与 CSP 需在打包产物中验证。
+- 打包：electron-builder；优先 Windows x64。已实现 **portable 自解压运行时**（`release/Fugue-portable.exe`，D-056）并完成启动烟测；自 D-066 起，`bun run package:portable` 与 `bun run package` 还会通过 `scripts/prepare-windows-launchers.ts` 生成原生启动器 `release/Fugue.exe` / `release/win-unpacked/Fugue.exe`（实际运行时为同目录下的 `Fugue-portable.exe` / `Fugue-electron.exe`，移动时须保持同目录）。若便携启动体验或原生模块兼容不可接受，回退候选为 NSIS 单文件安装器（尚未验证）。
+- portable 注意：运行时 exe（`Fugue-portable.exe`）会自解压到临时目录；数据库 / 日志必须存 `userData`；启动速度、原生 `.node` 模块加载、字体与 CSP 需在打包产物中验证。
 - 原生模块放 `asar` 外（electron-builder 的 unpack 规则）并验证路径解析。
 - 图标、应用名、appId、版本号（SemVer）初始化时确定；`OFL.txt` 与第三方许可随包分发。
 - 发布：内部渠道；发布前检查清单（类型 / lint / 测试、打包烟测、迁移测试、许可清单、版本号与变更记录）。自动更新、代码签名待定。
-- **已落地（2026-12-18）**：`bun run build` 由 electron-vite 输出 `out/main/index.js`、`out/preload/index.js`、`out/renderer/`（含 3 个 TTF、主题 CSS 与打包后的渲染层脚本）。`bun run package` 执行 `bun run build && electron-builder --win --dir`，已在本机生成 `release/win-unpacked/Fugue.exe`；`electron-builder.yml` 使用 `electronDist: node_modules/electron/dist` 与 `npmRebuild: false` 以适配本机离线 Electron（无原生模块）。NSIS 安装器 / portable 单文件尚未验证（依赖网络下载工具）。`release/`、`out/`、`test-results/`、`.tmp-e2e/` 均为 gitignore 的生成物。受限环境中直接启动 Electron 需要 `--no-sandbox`（开发 / 测试用，不要写进生产默认启动参数）；如环境有 `ELECTRON_RUN_AS_NODE=1`，启动前须清除该变量。
+- **已落地（2026-12-18）**：`bun run build` 由 electron-vite 输出 `out/main/index.js`、`out/preload/index.js`、`out/renderer/`（含 3 个 TTF、主题 CSS 与打包后的渲染层脚本）。`bun run package` 执行 `bun run build && electron-builder --win --dir`，已在本机生成 `release/win-unpacked/Fugue.exe`；`electron-builder.yml` 使用 `electronDist: node_modules/electron/dist` 与 `npmRebuild: false` 以适配本机离线 Electron（无原生模块）。NSIS 安装器 / portable 单文件尚未验证（依赖网络下载工具）。`release/`、`out/`、`test-results/`、`.tmp-e2e/` 均为 gitignore 的生成物。受限环境中直接启动 Electron 需要 `--no-sandbox`（开发 / 测试用）；如环境有 `ELECTRON_RUN_AS_NODE=1`，启动前须清除该变量。D-066 起打包入口由原生启动器在 Windows 11 Build 26200+ 时只对实际运行时追加 `--no-sandbox`：这是对已知 Electron 45.7.0 / Chromium GPU 沙箱崩溃的兼容例外（只限受影响 Windows 构建，其它系统保持沙箱），不要把该参数重新硬编码进主进程或普通开发启动。
+- **已落地（2026-12-19，D-066）**：`bun run package` / `bun run package:portable` 在 electron-builder 之后运行 `scripts/prepare-windows-launchers.ts`，用 Windows 自带 `.NET Framework 4 csc.exe` 编译 `scripts/windows-launcher/FugueLauncher.cs` 为 WinExe（嵌入 `resources/icon.ico`）。打包脚本把真实运行时改名为 `release/win-unpacked/Fugue-electron.exe` / `release/Fugue-portable.exe`，并把启动器放入原双击路径；启动器读取 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion` 的 `CurrentBuildNumber`，仅 ≥26200 时给运行时追加 `--no-sandbox`（其它构建或读取失败不追加），透传参数、等待运行时并以相同退出码退出。`tsconfig.node.json` 纳入 `scripts/**/*.ts`。理由与验证详见 `docs/decisions.md` D-066；`docs/requirements.md` v0.45 第 44 条。
 
 ## 9. 依赖与版本治理
 
@@ -374,7 +375,7 @@ export type FlowGetInput = z.infer<typeof flowGetInput>;
 - Astryx 0.7.27（Beta）在 electron-vite + React 19 下的 CSS 导入、主题构建、CSP 兼容与打包体积。
 - `@astryxdesign/richtext` 与 Lexical peers 的版本对齐、CSS 导入顺序、Markdown 往返。
 - 字体归档转 WOFF2 分片的生成流程仍待办；主题 typography tokens（`--font-family-body` / `heading` / `code`）已由 `theme build` 生成并在 UI 中看到效果；600 字重映射尚未单独验证。
-- portable 单文件 exe：已打包并验证可自解压启动、窗口响应与 `FugueData` 写入（D-056）；启动耗时详细基准、单实例多开边界与原生模块仍待验证。
+- portable 运行时：已打包并验证可自解压启动、窗口响应与 `FugueData` 写入（D-056）；原生启动器在 Windows 11 Build 26200+ 按构建号追加 `--no-sandbox`，目录版 / 便携版无参数启动通过（D-066）；启动耗时详细基准、单实例多开边界、原生模块与 Electron 上游修复后的回退清理仍待验证。
 - ~~画布库选型~~：已由 D-017 / ADR 0001 选定 `@xyflow/react` 13.1.0。
 - Astryx charts 只有 canary / bootstrap 标签、无稳定版；图表需求出现时单独评估。
 

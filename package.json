@@ -18,8 +18,8 @@
     "format": "prettier --write .",
     "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
     "theme:build": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs theme build theme-src/fugueTheme.ts --out src/renderer/src/theme/fugueTheme.css",
-    "package": "bun run build && electron-builder --win --dir",
-    "package:portable": "bun run build && electron-builder --win portable"
+    "package": "bun run build && electron-builder --win --dir && bun run scripts/prepare-windows-launchers.ts",
+    "package:portable": "bun run build && electron-builder --win portable && bun run scripts/prepare-windows-launchers.ts"
   },
   "engines": {
     "node": ">=22.13.0"

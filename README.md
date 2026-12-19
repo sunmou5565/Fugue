@@ -21,11 +21,11 @@
 - **调试**：调试输出节点可透传 Prompt / 知识库 / 记忆内容；控制台可停靠或独立弹出，按类型记录本次会话的调试日志。
 - **对话**：左侧对话区与节点图协同工作，支持自动滚动的消息列表、自适应输入框、全屏聊天与清空会话。
 - **导入 / 导出**：原生菜单操作；导入前提示覆盖当前流程图并强制等待 3 秒；导出文件可被再次导入，旧版本导出的流程也保持兼容。
-- **单文件便携版**：`bun run package:portable` 生成一个 Windows 可执行文件。运行数据保存在 exe 同级的 `FugueData/`，配置、流程、对话与记忆可随文件夹一起移动。
+- **便携版**：`bun run package:portable` 生成 `release/Fugue.exe`（启动器）与同目录的 `release/Fugue-portable.exe`（Electron 运行时）；移动时请保持两者在同一文件夹。运行数据保存在 exe 同级的 `FugueData/`，配置、流程、对话与记忆可随文件夹一起移动。
 
 ## 快速开始
 
-环境要求：Windows 10 / 11 x64、Bun 1.4+；Astryx CLI 需要 Node.js 22.13+。
+环境要求：Windows 10 / 11 x64、Bun 1.4+；Astryx CLI 需要 Node.js 22.13+。打包脚本使用 Windows 自带的 .NET Framework 4 C# 编译器生成启动器。
 
 ```bash
 bun install
@@ -36,10 +36,16 @@ bun run dev
 
 ```bash
 bun run build              # 构建 main / preload / renderer
-bun run package            # 生成 release/win-unpacked/Fugue.exe（目录版）
-bun run package:portable   # 生成 release/Fugue.exe（单文件便携版）
+bun run package            # 生成 release/win-unpacked/Fugue.exe 启动器与 Fugue-electron.exe 运行时
+bun run package:portable   # 生成 release/Fugue.exe 启动器与 Fugue-portable.exe 运行时
 bun run theme:build        # 重新生成 Astryx 主题
 ```
+
+### Windows 11 Build 26200+ 的启动兼容
+
+Electron 45.7.0 的 Chromium GPU 沙箱在 Windows 11 Build 26200 / 26300 上会在主脚本执行前以 `STATUS_BREAKPOINT` 崩溃（表现为双击后没有窗口）。打包脚本会把一个原生启动器放在原来的双击入口；它读取系统构建号，仅在受影响系统上给实际运行时追加 `--no-sandbox`，其他系统保持默认沙箱设置。实际运行时在同目录下：目录版为 `release/win-unpacked/Fugue-electron.exe`，便携版为 `release/Fugue-portable.exe`；它们是供启动器调用的内部文件，请双击启动器。
+
+`--no-sandbox` 只关闭 Chromium 的系统进程沙箱，是本机 Electron 45.7.0 / Chromium 与 Windows 11 该构建版本的兼容回退；`contextIsolation`、`nodeIntegration: false`、CSP 与白名单 IPC 等应用层安全设置不变。Electron 修复该问题后应移除回退。
 
 ## 本地数据与隐私
 
@@ -63,6 +69,7 @@ src/
   renderer/             React 界面：画布、对话、设置与各类子窗口
   shared/               zod schema、IPC 通道、图算法与模型元数据
 tests/                  Vitest 单元测试 + Playwright Electron E2E
+scripts/                Windows 启动器源码与打包后处理
 resources/              应用图标、字体许可
 theme-src/              Astryx 主题源
 docs/                   需求、设计系统、工程规范、决策记录

@@ -1,6 +1,6 @@
 # Fugue 需求基线
 
-- 版本：0.44（2026-12-18）
+- 版本：0.45（2026-12-19）
 - 状态：MVP 已实现并通过验证；第 7 节为已确认的 MVP 需求，后续功能仍按下文待定项推进
 - 状态标记：`已确认` / `暂定` / `建议` / `待定`
 
@@ -260,6 +260,8 @@ Fugue 是一个**节点化的大语言模型（LLM）流程管理应用**：用�
 42. **Markdown 编辑器顶部图标工具栏与 Ctrl+S（D-064）**：独立编辑窗口不再显示底部「关闭」「保存」及「Markdown 预览」文字按钮，关闭使用原生窗口控制。顶部新增单行工具栏：左侧为文件 SVG 图标、文件名与知识库 / 文件夹路径；右侧为仅图标的「Markdown 预览」（眼睛 SVG，可切换）与「保存」（软盘 SVG、仅无障碍名称「保存」、tooltip「保存 (Ctrl+S)」）。有可保存改动时保存按钮启用，无改动 / 保存中禁用；底部状态栏只保留保存状态（未修改 / 未保存 / 正在保存… / 已保存）与字符数，无操作按钮。支持 Ctrl+S（兼容 Meta+S）在编辑器任意焦点下保存当前草稿并阻止默认行为；没有改动时不执行写入。原有保存结果反馈、原子写与未保存关闭确认不变；D-063 的右侧知识库栏位置不变。
 43. **项目以 Apache License 2.0 开源（D-065）**：用户提供的 GitHub 仓库根目录 `LICENSE`（Apache License 2.0）为准，本地已将该提交合入历史；包的 `license` 元数据改为 `Apache-2.0`，README 增加许可说明；`electron-builder.yml` 的 `extraResources` 将根 `LICENSE` 复制到打包后的 `resources/LICENSE`，与字体 OFL 许可一并随包分发。第三方依赖与字体的原有许可保持不变；隐私边界不变，`knowledge/`、本地运行数据、构建产物与临时文件仍不纳入 Git。
 
+44. **Windows 11 Build 26200+ 启动兼容（D-066）**：Electron 45.7.0 的 Chromium GPU 沙箱在 Windows 11 Build 26200 / 26300 上会在主脚本执行前以 `STATUS_BREAKPOINT` 崩溃，用户看到的是双击无窗口。打包流程在原来的双击入口换成原生启动器（`release/Fugue.exe` 为便携版入口，`release/win-unpacked/Fugue.exe` 为目录版入口），实际运行时分别为同目录的 `Fugue-portable.exe` 与 `Fugue-electron.exe`；启动器读取 Windows 构建号，仅在 ≥26200 时给运行时追加 `--no-sandbox`，其他系统保持默认沙箱；使用系统 .NET Framework 4 的 `csc.exe` 编译 `scripts/windows-launcher/FugueLauncher.cs` 并写入正式图标。`contextIsolation`、`nodeIntegration: false`、CSP 与白名单 IPC 不变；`--no-sandbox` 是 Electron 45.7.0 / Chromium 对该 Windows 构建版本的兼容回退，待上游修复后移除。运行数据与知识库目录规则不变。
+
 ## 8. 变更记录
 
 - 2026-12-17（v0.2）：记录用户本轮确认的信息（产品方向、Windows 单机内部使用、默认深色、Bun、坚持 975 黑体、单文件 exe 目标、核心界面含画布 / 富文本 / Markdown）；拆出功能待细化清单、非功能草案与待确认问题；工程与 UI 规范分别落到 design-system.md、engineering-standards.md。
@@ -306,3 +308,4 @@ Fugue 是一个**节点化的大语言模型（LLM）流程管理应用**：用�
 - 2026-12-18（v0.42）：用户更正知识库管理栏应在右侧（D-063）；主窗口布局改为「对话 + 分割条 + 画布 / 控制台 + 知识库管理栏」，折叠图标轨与分隔线同步改到右侧，知识库管理 E2E 位置断言改为画布右侧与工作区右边缘对齐；其余 D-062 行为不变。
 - 2026-12-18（v0.43）：Markdown 编辑器重做为顶部文件上下文工具栏 + 仅图标预览 / 保存按钮，移除底部全部文字操作按钮；新增「保存」软盘 SVG 与 Ctrl+S / Meta+S 保存快捷键，底部只留状态与字符数；E2E 改用原生窗口关闭验证未保存拦截，并覆盖 Ctrl+S 与顶部图标保存（D-064）。
 - 2026-12-18（v0.44）：合入用户添加的 Apache License 2.0 `LICENSE`，项目许可元数据与 README 同步；打包时将 `LICENSE` 放入 `resources/LICENSE`；上传仓库并重新打包（D-065）。
+- 2026-12-19（v0.45）：修复 Windows 11 Build 26200+ 上双击打包版无窗口：Electron 45.7.0 的沙箱 GPU 进程在主脚本前崩溃；打包脚本生成原生启动器并在受影响系统追加 `--no-sandbox`，保留原运行时与图标，重新打包并烟测目录版 / 便携版（D-066）。
