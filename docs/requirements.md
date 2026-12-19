@@ -1,6 +1,6 @@
 # Fugue 需求基线
 
-- 版本：0.45（2026-12-19）
+- 版本：0.46（2026-12-19）
 - 状态：MVP 已实现并通过验证；第 7 节为已确认的 MVP 需求，后续功能仍按下文待定项推进
 - 状态标记：`已确认` / `暂定` / `建议` / `待定`
 
@@ -261,6 +261,7 @@ Fugue 是一个**节点化的大语言模型（LLM）流程管理应用**：用�
 43. **项目以 Apache License 2.0 开源（D-065）**：用户提供的 GitHub 仓库根目录 `LICENSE`（Apache License 2.0）为准，本地已将该提交合入历史；包的 `license` 元数据改为 `Apache-2.0`，README 增加许可说明；`electron-builder.yml` 的 `extraResources` 将根 `LICENSE` 复制到打包后的 `resources/LICENSE`，与字体 OFL 许可一并随包分发。第三方依赖与字体的原有许可保持不变；隐私边界不变，`knowledge/`、本地运行数据、构建产物与临时文件仍不纳入 Git。
 
 44. **Windows 11 Build 26200+ 启动兼容（D-066）**：Electron 45.7.0 的 Chromium GPU 沙箱在 Windows 11 Build 26200 / 26300 上会在主脚本执行前以 `STATUS_BREAKPOINT` 崩溃，用户看到的是双击无窗口。打包流程在原来的双击入口换成原生启动器（`release/Fugue.exe` 为便携版入口，`release/win-unpacked/Fugue.exe` 为目录版入口），实际运行时分别为同目录的 `Fugue-portable.exe` 与 `Fugue-electron.exe`；启动器读取 Windows 构建号，仅在 ≥26200 时给运行时追加 `--no-sandbox`，其他系统保持默认沙箱；使用系统 .NET Framework 4 的 `csc.exe` 编译 `scripts/windows-launcher/FugueLauncher.cs` 并写入正式图标。`contextIsolation`、`nodeIntegration: false`、CSP 与白名单 IPC 不变；`--no-sandbox` 是 Electron 45.7.0 / Chromium 对该 Windows 构建版本的兼容回退，待上游修复后移除。运行数据与知识库目录规则不变。
+45. **单文件便携版恢复（D-067，覆盖第 44 条中便携版双文件的部分）**：用户反馈“还需要两个，不够优雅”。便携版恢复为单一 `release/Fugue.exe`：`bun run package:portable` 先由 `scripts/patch-portable-nsis.ts` 幂等修改本地 electron-builder 的 `app-builder-lib/templates/nsis/portable.nsi`，在 `ExecWait` 之前加入 `${If} ${AtLeastBuild} 26200`、`StrCpy $R0 "--no-sandbox $R0"` 与 `${EndIf}`，使生成的单文件 NSIS 启动器仅在 Windows 11 Build 26200 以上时给内层应用追加该参数；不再生成 `Fugue-portable.exe`，打包后的 `release/Fugue.exe` 不再是外部 C# 启动器。目录版仍为开发用目录：`release/win-unpacked/Fugue.exe` 是原生启动器，同目录的 `Fugue-electron.exe` 是内部运行时；`scripts/prepare-windows-launchers.ts` 只处理目录版。打包脚本使用 `bun x electron-builder`（避免 NSIS 编译器的 mmap 失败）。应用代码、CSP / IPC、数据目录与 `--no-sandbox` 仅限受影响 Windows 构建的规则不变。
 
 ## 8. 变更记录
 
@@ -309,3 +310,4 @@ Fugue 是一个**节点化的大语言模型（LLM）流程管理应用**：用�
 - 2026-12-18（v0.43）：Markdown 编辑器重做为顶部文件上下文工具栏 + 仅图标预览 / 保存按钮，移除底部全部文字操作按钮；新增「保存」软盘 SVG 与 Ctrl+S / Meta+S 保存快捷键，底部只留状态与字符数；E2E 改用原生窗口关闭验证未保存拦截，并覆盖 Ctrl+S 与顶部图标保存（D-064）。
 - 2026-12-18（v0.44）：合入用户添加的 Apache License 2.0 `LICENSE`，项目许可元数据与 README 同步；打包时将 `LICENSE` 放入 `resources/LICENSE`；上传仓库并重新打包（D-065）。
 - 2026-12-19（v0.45）：修复 Windows 11 Build 26200+ 上双击打包版无窗口：Electron 45.7.0 的沙箱 GPU 进程在主脚本前崩溃；打包脚本生成原生启动器并在受影响系统追加 `--no-sandbox`，保留原运行时与图标，重新打包并烟测目录版 / 便携版（D-066）。
+- 2026-12-19（v0.46）：用户反馈双文件不够优雅；`package:portable` 改为给 electron-builder 的 NSIS 模板注入按构建号判断的 `--no-sandbox` 参数，恢复真正单文件 `release/Fugue.exe`，删除便携版外部启动器与运行时双文件方案；目录版保留内部启动器（D-067）。

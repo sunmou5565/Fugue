@@ -1,11 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, renameSync, rmSync, statSync } from 'node:fs';
+import { existsSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const releaseDirectory = join(projectRoot, 'release');
-const unpackedDirectory = join(releaseDirectory, 'win-unpacked');
+const unpackedDirectory = join(projectRoot, 'release', 'win-unpacked');
 const minimumRuntimeBytes = 20 * 1024 * 1024;
 
 function promotePackagedRuntime(executablePath: string, runtimePath: string): void {
@@ -32,6 +31,8 @@ if (!existsSync(join(unpackedDirectory, 'Fugue.exe'))) {
   throw new Error('release/win-unpacked/Fugue.exe is missing. Run electron-builder first.');
 }
 
+// The portable build embeds --no-sandbox in its NSIS launcher and stays a single
+// file; this wrapper is only for the win-unpacked development directory.
 const unpackedExecutable = join(unpackedDirectory, 'Fugue.exe');
 const unpackedRuntime = join(unpackedDirectory, 'Fugue-electron.exe');
 promotePackagedRuntime(unpackedExecutable, unpackedRuntime);
@@ -52,11 +53,4 @@ execFileSync(
   { cwd: projectRoot, stdio: 'inherit' },
 );
 
-const portableExecutable = join(releaseDirectory, 'Fugue.exe');
-const portableRuntime = join(releaseDirectory, 'Fugue-portable.exe');
-promotePackagedRuntime(portableExecutable, portableRuntime);
-if (existsSync(portableRuntime)) {
-  copyFileSync(unpackedExecutable, portableExecutable);
-}
-
-console.log('Windows launchers prepared for release/win-unpacked and, when present, portable.');
+console.log('Windows launcher prepared for release/win-unpacked.');

@@ -21,7 +21,7 @@
 - **调试**：调试输出节点可透传 Prompt / 知识库 / 记忆内容；控制台可停靠或独立弹出，按类型记录本次会话的调试日志。
 - **对话**：左侧对话区与节点图协同工作，支持自动滚动的消息列表、自适应输入框、全屏聊天与清空会话。
 - **导入 / 导出**：原生菜单操作；导入前提示覆盖当前流程图并强制等待 3 秒；导出文件可被再次导入，旧版本导出的流程也保持兼容。
-- **便携版**：`bun run package:portable` 生成 `release/Fugue.exe`（启动器）与同目录的 `release/Fugue-portable.exe`（Electron 运行时）；移动时请保持两者在同一文件夹。运行数据保存在 exe 同级的 `FugueData/`，配置、流程、对话与记忆可随文件夹一起移动。
+- **单文件便携版**：`bun run package:portable` 只生成一个 Windows 可执行文件 `release/Fugue.exe`。运行数据保存在 exe 同级的 `FugueData/`，配置、流程、对话与记忆可随文件夹一起移动。
 
 ## 快速开始
 
@@ -36,14 +36,16 @@ bun run dev
 
 ```bash
 bun run build              # 构建 main / preload / renderer
-bun run package            # 生成 release/win-unpacked/Fugue.exe 启动器与 Fugue-electron.exe 运行时
-bun run package:portable   # 生成 release/Fugue.exe 启动器与 Fugue-portable.exe 运行时
+bun run package            # 生成目录版 release/win-unpacked/（Fugue.exe 启动器 + Fugue-electron.exe 运行时）
+bun run package:portable   # 生成单文件便携版 release/Fugue.exe（同次构建的目录版在 release/win-unpacked/）
 bun run theme:build        # 重新生成 Astryx 主题
 ```
 
 ### Windows 11 Build 26200+ 的启动兼容
 
-Electron 45.7.0 的 Chromium GPU 沙箱在 Windows 11 Build 26200 / 26300 上会在主脚本执行前以 `STATUS_BREAKPOINT` 崩溃（表现为双击后没有窗口）。打包脚本会把一个原生启动器放在原来的双击入口；它读取系统构建号，仅在受影响系统上给实际运行时追加 `--no-sandbox`，其他系统保持默认沙箱设置。实际运行时在同目录下：目录版为 `release/win-unpacked/Fugue-electron.exe`，便携版为 `release/Fugue-portable.exe`；它们是供启动器调用的内部文件，请双击启动器。
+Electron 45.7.0 的 Chromium GPU 沙箱在 Windows 11 Build 26200 / 26300 上会在主脚本执行前以 `STATUS_BREAKPOINT` 崩溃（表现为双击后没有窗口）。`bun run package:portable` 会先通过 `scripts/patch-portable-nsis.ts` 给 electron-builder 的 portable NSIS 模板注入构建号判断，最终产物仍只有**一个** `release/Fugue.exe`：这个单文件启动器先读取 Windows 构建号，仅在 ≥26200 时给内层应用追加 `--no-sandbox`，再解压并启动；其他系统保持默认沙箱设置。
+
+目录版 `release/win-unpacked/` 是内部调试用目录，包含原生启动器 `Fugue.exe` 与同目录运行时 `Fugue-electron.exe`（请双击 `Fugue.exe`）。
 
 `--no-sandbox` 只关闭 Chromium 的系统进程沙箱，是本机 Electron 45.7.0 / Chromium 与 Windows 11 该构建版本的兼容回退；`contextIsolation`、`nodeIntegration: false`、CSP 与白名单 IPC 等应用层安全设置不变。Electron 修复该问题后应移除回退。
 
